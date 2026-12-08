@@ -89,6 +89,15 @@ test('hooks use the cross-platform runner command', () => {
   assert.ok(fs.existsSync(path.resolve(__dirname, '..', 'scripts', 'run.cmd')));
 });
 
+test('PostToolUse matcher covers modern and legacy file edit tools', () => {
+  const hooks = JSON.parse(fs.readFileSync(hookConfigPath, 'utf8'))['antigravity-cli-wakatime'];
+  const matcher = new RegExp(`^(?:${hooks.PostToolUse[0].matcher})$`);
+
+  for (const tool of ['write_file', 'edit_file', 'write_to_file', 'replace_file_content', 'multi_replace_file_content']) {
+    assert.match(tool, matcher);
+  }
+});
+
 test('runner uses NODE_BIN when node is unavailable in PATH', { skip: process.platform === 'win32' }, () => {
   const result = childProcess.spawnSync('/bin/sh', [runnerPath, '--event=postToolUse'], {
     env: {

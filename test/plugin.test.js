@@ -80,16 +80,29 @@ async function waitForCall(captureFile) {
   return [];
 }
 
-test('hooks use the cross-platform runner command', () => {
+test('hook commands run in the platform shell', () => {
   const hooks = JSON.parse(fs.readFileSync(hookConfigPath, 'utf8'))['antigravity-cli-wakatime'];
   const commands = [hooks.PreInvocation[0].command, hooks.PostToolUse[0].hooks[0].command];
 
   assert.deepEqual(commands, [
-    'scripts\\run.cmd --event=preInvocation || scripts/run --event=preInvocation',
-    'scripts\\run.cmd --event=postToolUse || scripts/run --event=postToolUse',
+    'node bin/antigravity-cli-wakatime.js --background --event=preInvocation',
+    'node bin/antigravity-cli-wakatime.js --background --event=postToolUse',
   ]);
-  assert.ok(fs.existsSync(path.resolve(__dirname, '..', 'scripts', 'run')));
-  assert.ok(fs.existsSync(path.resolve(__dirname, '..', 'scripts', 'run.cmd')));
+
+  // shell: true uses cmd.exe on Windows and /bin/sh elsewhere, like the hook host.
+  for (const command of commands) {
+    const result = childProcess.spawnSync(command, {
+      cwd: path.resolve(__dirname, '..'),
+      shell: true,
+      input: '',
+      encoding: 'utf8',
+    });
+
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stderr, '');
+    assert.deepEqual(JSON.parse(result.stdout), {});
+  }
 });
 
 test('runner uses NODE_BIN when node is unavailable in PATH', { skip: process.platform === 'win32' }, () => {
@@ -108,10 +121,8 @@ test('runner uses NODE_BIN when node is unavailable in PATH', { skip: process.pl
   assert.deepEqual(JSON.parse(result.stdout), {});
 });
 
-test('Windows hook command runs via cmd.exe and uses NODE_BIN when node is unavailable in PATH', { skip: process.platform !== 'win32' }, () => {
-  const hooks = JSON.parse(fs.readFileSync(hookConfigPath, 'utf8'))['antigravity-cli-wakatime'];
-  const command = hooks.PostToolUse[0].hooks[0].command;
-  const result = childProcess.spawnSync(process.env.ComSpec || 'cmd.exe', ['/c', command], {
+test('Windows runner uses NODE_BIN when node is unavailable in PATH', { skip: process.platform !== 'win32' }, () => {
+  const result = childProcess.spawnSync(process.env.ComSpec || 'cmd.exe', ['/c', 'scripts\\run.cmd --event=postToolUse'], {
     cwd: path.resolve(__dirname, '..'),
     env: {
       ...process.env,

@@ -5,7 +5,7 @@
 The plugin installs [wakatime-cli][wakatime-cli] into `~/.wakatime/`, checks GitHub Releases for wakatime-cli updates when a new session makes its first model invocation, and syncs AI heartbeats after model invocations and file-edit tool events. Hook payload and installation paths are used to identify whether the host is Antigravity or Antigravity CLI.
 
 The hook runner is detached and passes hook payloads over a pipe. It does not create update markers, heartbeat state, or temporary payload files.
-The hook command works across platforms: Windows runs `scripts\run.cmd`, and Unix-like shells fall back to `scripts/run`.
+The hook command calls `node` directly, so the same command works in `cmd.exe` and in Unix-like shells.
 
 ## Install for Antigravity CLI
 
@@ -41,9 +41,11 @@ proxy = https://user:pass@example.com:8080
 
 Logs are written to `~/.wakatime/antigravity-cli.log`.
 
-If Node.js is installed but is not available in the hook's `PATH`, set `NODE_BIN`
-to the absolute path of the Node.js executable. On NixOS, the hook runner also
-falls back to `nix run nixpkgs#nodejs` when `nix` is available.
+The hooks need `node` in their `PATH`. If it is not there, replace
+`node bin/antigravity-cli-wakatime.js --background` in `hooks.json` with
+`scripts/run`, or with `scripts\run.cmd` on Windows. Both runners use `NODE_BIN`
+when it is set to the absolute path of the Node.js executable, and `scripts/run`
+also falls back to `nix run nixpkgs#nodejs` when `nix` is available.
 
 [wakatime]: https://wakatime.com/
 [antigravity]: https://antigravity.google/docs/plugins
